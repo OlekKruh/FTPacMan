@@ -1,0 +1,88 @@
+{
+  "# Cyber Pac-Man Configuration File": null,
+
+  "highscore_filename": "highscores.json",
+
+  "# Array of 10 levels with progressive difficulty": null,
+  "levels": [
+    {
+      "width": 15,
+      "height": 15,
+      "data_packets": 40,
+      "level_max_time": 90,
+      "seed" : 42
+    },
+    {
+      "width": 16,
+      "height": 16,
+      "data_packets": 50,
+      "level_max_time": 90
+    },
+    {
+      "width": 17,
+      "height": 17,
+      "data_packets": 65,
+      "level_max_time": 95
+    },
+    {
+      "width": 18,
+      "height": 18,
+      "data_packets": 80,
+      "level_max_time": 95
+    },
+    {
+      "width": 19,
+      "height": 19,
+      "data_packets": 95,
+      "level_max_time": 100
+    },
+    {
+      "width": 20,
+      "height": 20,
+      "data_packets": 110,
+      "level_max_time": 100
+    },
+    {
+      "width": 21,
+      "height": 21,
+      "data_packets": 125,
+      "level_max_time": 105
+    },
+    {
+      "width": 23,
+      "height": 21,
+      "data_packets": 140,
+      "level_max_time": 105
+    },
+    {
+      "width": 25,
+      "height": 21,
+      "data_packets": 160,
+      "level_max_time": 110
+    },
+    {
+      "width": 27,
+      "height": 23,
+      "data_packets": 180,
+      "level_max_time": 115
+    }
+  ],
+
+  "# spider (player - netrunner parameters)": null,
+  "lives": 3,
+  "spider_base_speed": 1.0,
+
+  "# Data collecting Scoring (pacgum, super_pacgum, ghost)": null,
+  "points_per_data_packet": 10,
+  "points_per_exploit_node": 50,
+  "points_per_ice_agent": 200,
+
+  "# ice_agent (ghost - Intrusion Countermeasures Electronics)": null,
+  "ice_agent_base_speed": 0.7,
+  "ice_agent_base_vulnerability_duration": 10.0,
+  "ice_agent_base_respawn_delay": 10.0,
+
+  "# Display": null,
+  "window_width": 1280,
+  "window_height": 720
+}

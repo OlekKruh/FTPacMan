@@ -7,14 +7,14 @@ help:
 	@echo "  make debug        - Run with pdb debugger"
 	@echo "  make clean        - Remove cache and temp files"
 	@echo "  make lint         - Run flake8 and mypy"
-	@echo "  make lint-strict  - Run flake8 and mypy with strict flags"
-	@echo "  make test         - Run pytest"
 
 install:
-	@echo "Installing dependencies..."
-	uv venv
-	uv pip install /Users/okruh/Documents/PacMan/mazegenerator-2.0.2-py3-none-any.whl
-	uv pip install -r requirements.txt
+	@echo "=== Installing dependencies ==="
+	@if ! command -v uv >/dev/null 2>&1; then \
+		echo "uv not found. Installing via pip..."; \
+		pip install uv; \
+	fi
+	uv sync
 
 run:
 	@echo "Running Pac-Man..."
@@ -22,9 +22,10 @@ run:
 
 clean:
 	@echo "Cleaning up..."
-	rm -rf src/__pycache__
-	rm -rf src/*/__pycache__
-	rm -rf .mypy_cache
+	find . -type d -name "__pycache__" -exec rm -rf {} +
+	find . -type d -name ".mypy_cache" -exec rm -rf {} +
+	find . -type d -name ".pytest_cache" -exec rm -rf {} +
+	find . -type f -name "*.pyc" -delete
 
 debug:
 	@echo "Running Pac-Man in debug mode..."
