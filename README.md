@@ -1,9 +1,24 @@
-> *This project has been created as part of the 42 curriculum by okruhlia & kslimak *
+*This project has been created as part of the 42 curriculum by okruhlia, kslimak.*
 
-# Pac-Man: Ghosts! More ghosts!
+# Pac-Man: Ghosts! More ghosts! (Cyber-Breach Edition)
 
 ## 1. Description
-For educational purposes, this project recreates the core mechanics of the classic 1980 arcade game Pac-Man while introducing our own unique artistic vision and visual style. Built entirely in Python (3.10+), the goal is to implement a complete, playable game using object-oriented programming (OOP) principles, a simple graphical library, and a modular architecture. The game features autonomous ghost AI, a dynamic level generation system, a persistent highscore tracker, and a polished graphical user interface (GUI).
+For educational purposes, this project recreates the core mechanics of the classic 1980 arcade game Pac-Man reimagined in a cyberpunk corporate-hacking setting. You play as a **Spider** (netrunner) infiltrating layered corporate **Subnets**, extracting **Data Packets** while evading autonomous **ICE Agents** and leveraging corner **Exploit Nodes** to turn the tables.
+
+Built in Python (3.10+), the project follows object-oriented programming (OOP) principles and a modular architecture featuring autonomous enemy AI, dynamic level generation via an external maze package, a persistent highscore system, and a complete graphical interface.
+
+### Terminology Legend (Cyberpunk ↔ Classic Pac-Man)
+To keep the codebase, configuration, and documentation easy to navigate, here is how our theme maps to classic Pac-Man concepts:
+
+| Cyberpunk Term | Classic Pac-Man Equivalent | Description |
+| :--- | :--- | :--- |
+| **Spider (Netrunner)** | Pac-Man (Player) | Controlled character navigating the network |
+| **ICE Agent** | Ghost | Autonomous security program patrolling the subnet |
+| **Subnet** | Maze / Level | Generated corridor grid of a corporate server |
+| **Data Packet** | Pacgum (Dot) | Standard collectible required to clear the level |
+| **Exploit Node** | Super-pacgum (Power Pellet) | Corner node that makes ICE agents vulnerable |
+| **Backdoor** | Cheat Mode | Developer tools for peer-review testing |
+| **Breach Record** | Highscore | Saved Top-10 leaderboard entry |
 
 ## 2. Instructions
 
@@ -14,62 +29,68 @@ make install
 ```
 
 ### Execution
-To start the game, you must provide a configuration file as an argument:
+You can launch the game via `Makefile` or directly from the command line by passing a JSON configuration file as the single required argument:
 ```
 make run
+# or
+python3 pac-man.py config.json
 ```
 
 ### Development Commands
 - `make debug`: Runs the game in debug mode (using `pdb`).
-- `make lint`: Runs `flake8` and `mypy` to check coding standards and typing.
+- `make lint`: Runs `flake8` and `mypy` to verify coding standards and static typing.
 - `make clean`: Removes cache files (e.g., `__pycache__`, `.mypy_cache`).
 
 ## 3. Configuration
-The game is configured via a JSON file (e.g., `config.json`). The parser has been extended to support comments starting with `#`. If any keys are missing, invalid, or faulty, the game will seamlessly clamp the values to safe defaults without crashing.
+The game is configured via a JSON file (e.g., `config.json`) passed as a CLI argument. The loader strips comment lines starting with `#` prior to parsing. Unknown keys are ignored, and any missing or out-of-range values are clamped to safe defaults with a clear warning message instead of crashing.
 
 **Default Keys & Values:**
-- `highscore_filename`: `"highscores.json"` (Path to save scores)
-- `level`: `[{"width": 28, "height": 31}]` (Array defining level dimensions)
-- `lives`: `3`
-- `pacgum`: `42`
-- `points_per_pacgum`: `10`
-- `points_per_super_pacgum`: `50`
-- `points_per_ghost`: `200`
-- `seed`: `42` (Fixed seed for Level 1)
-- `level_max_time`: `90` (Seconds per level)
+- `highscore_filename`: `"highscores.json"` (Path to the persistent leaderboard file)
+- `levels`: Array of at least 10 level objects, each defining:
+  - `width`, `height`: Grid dimensions (clamped to safe bounds)
+  - `data_packets`: Target number of Data Packets (clamped to available corridor tiles)
+  - `level_max_time`: Time limit in seconds (default `90`)
+  - `seed`: Fixed seed for Level 1 (`42`); omitted/random for subsequent levels
+- `lives`: `3` (Starting lives)
+- `spider_base_speed`: `1.0` (Base player movement speed)
+- `points_per_data_packet`: `10`
+- `points_per_exploit_node`: `50`
+- `points_per_ice_agent`: `200`
+- `ice_agent_base_speed`: `0.8` (Base enemy speed, scales with level)
+- `ice_agent_base_vulnerability_duration`: `10.0` (Seconds ICE agents remain vulnerable)
+- `ice_agent_base_respawn_delay`: `10.0` (Seconds before a neutralized ICE agent respawns)
 
 ## 4. Maze Generation
-We utilize an external `A-Maze-ing` package (assigned by another group) to dynamically generate our levels. 
-- The generator is called with `PERFECT = False` to ensure the maze has loops and connected corridors suitable for Pac-Man gameplay.
-- Level 1 is always generated using a fixed seed (configured via `seed: 42`) for consistency.
-- Subsequent levels generate random mazes. 
-Our loader acts as an adapter, seamlessly converting the `A-Maze-ing` output into our internal grid system.
+Levels are generated using the assigned external `A-Maze-ing` package (`MazeGenerator`) without modifying its source code:
+- The generator is always invoked with `perfect=False` to produce loops and interconnected corridors suitable for Pac-Man gameplay.
+- Level 1 uses a fixed seed (`42` by default) for reproducible testing; all subsequent levels use random seeds.
+- `MazeAdapter` wraps the external interface, interprets bitmask wall cells (`1=N, 2=E, 4=S, 8=W, 15=closed`), handles safe player spawning around the central `42` pattern, and catches generator errors cleanly.
 
 ## 5. Highscore System
-The persistent highscore system saves the top 10 players. 
-- **Storage:** Data is stored locally in a lightweight JSON file (specified in the config). We chose JSON for its portability and human-readability.
-- **Robustness:** If the file is missing or corrupted, the system safely initializes an empty scoreboard. 
-- **Format:** Players can enter up to 10 alphanumeric characters for their name. Scores are non-negative integers. The highscore table is displayed on the main menu and updated upon winning or getting a Game Over.
+The persistent highscore system maintains the Top 10 Breach Records:
+- **Storage:** Saved locally in a JSON file configured via `highscore_filename`. JSON was chosen for portability, zero external dependencies, and easy inspection.
+- **Robustness:** Missing, unreadable, or corrupted files are handled gracefully by initializing an empty leaderboard without crashing.
+- **Format:** Player names allow up to 10 characters (alphanumeric characters and spaces only); scores are non-negative integers. Scores are loaded on startup, displayed in the Main Menu, and updated upon Victory or Game Over.
 
 ## 6. Implementation
-The game loop runs on a strict state-machine (Menu, Playing, Paused, Game Over). 
-- **Graphics:** Built using `Pygame`.
-- **Error Handling:** All exceptions (like missing assets or corrupted configs) are caught via `try-except` blocks. Context managers (`with`) are heavily used for file operations to prevent resource leaks.
-- **Cheat Mode:** For peer review and evaluation purposes, a comprehensive cheat mode is implemented. The following keys can be pressed during gameplay to activate specific developer features:
-  - `I`: **Invincibility** (The player loses no lives, and ghosts cannot eat the player).
-  - `L`: **Level Skip** (Immediately wins the current level and progresses to the next).
-  - `F`: **Ghost Freeze** (Stops all ghosts from moving).
-  - `E`: **Extra Life** (Adds one additional life to the player's counter).
-  - `S`: **Speed Boost** (Significantly increases the player's movement speed).
+The application runs on a state machine (`Main Menu`, `Playing`, `Paused`, `Victory`, `Game Over`).
+- **Graphics:** Built using `Pygame`, strictly restricted to rendering and input primitives that have direct equivalents in the MLX library (window creation, surface blitting, basic drawing, text rendering, and keyboard events). All collision detection, timing, and physics are implemented in pure Python.
+- **Error Handling:** All file I/O uses context managers (`with`) via `ManIO`, and all runtime errors are handled with `try-except` blocks and clean shutdown routines (`exits.py`)—no raw Python tracebacks.
+- **Backdoor (Cheat Mode):** Implemented for peer-review testing without conflicting with `WASD`/arrow controls:
+  - `F1`: **Invincibility** (Spider loses no lives; ICE agents cannot harm the player).
+  - `F2`: **Level Skip** (Immediately clears the current subnet and advances to the next).
+  - `F3`: **ICE Freeze** (Freezes all ICE agents in place).
+  - `F4`: **Extra Life** (Adds one additional life).
+  - `F5`: **Speed Boost** (Increases Spider movement speed).
 
 ## 7. General Software Architecture
-The architecture is strictly modular, dividing responsibilities between Entities, Managers, Graphics (GFX), and Utilities.
+The codebase is strictly modular, separating data models (`Entities`), game logic (`Managers`), rendering (`GFX`), and external integrations/helpers (`Utils`).
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': { 'clusterBkg': 'transparent', 'clusterBorder': '#555555', 'lineColor': '#00E5FF'}}}%%
 classDiagram
     namespace Entities {
-        class Player {
+        class Spider {
             +int lives
             +int score
             +float x
@@ -77,195 +98,220 @@ classDiagram
             +move(direction)
             +lose_life()
         }
-        
-        class Ghost {
+
+        class IceAgent {
             +float x
             +float y
             +string color
-            +bool is_edible
-            +chase_player()
-            +run_away()
+            +bool is_vulnerable
+            +chase_spider()
+            +flee()
         }
-        
-        class Consumable {
-            +float x
-            +float y
+
+        class DataNode {
+            +int x
+            +int y
             +int point_value
-            +string type
-            +consume()
+            +string node_type
+            +collect()
+        }
+
+        class Config {
+            +list levels
+            +int lives
+            +string highscore_filename
+        }
+
+        class BreachRecord {
+            +string name
+            +int score
         }
     }
-    style Player fill:#E3F2FD,stroke:#1565C0,stroke-width:2px,color:#000000
-    style Ghost fill:#E3F2FD,stroke:#1565C0,stroke-width:2px,color:#000000
-    style Consumable fill:#E3F2FD,stroke:#1565C0,stroke-width:2px,color:#000000
-    
+    style Spider fill:#E3F2FD,stroke:#1565C0,stroke-width:2px,color:#000000
+    style IceAgent fill:#E3F2FD,stroke:#1565C0,stroke-width:2px,color:#000000
+    style DataNode fill:#E3F2FD,stroke:#1565C0,stroke-width:2px,color:#000000
+    style Config fill:#E3F2FD,stroke:#1565C0,stroke-width:2px,color:#000000
+    style BreachRecord fill:#E3F2FD,stroke:#1565C0,stroke-width:2px,color:#000000
+
     namespace Managers {
-        class Man_App {
+        class ManApp {
             +string current_state
-            +init()
+            +int current_level
+            +float remaining_time
             +run()
             +quit()
         }
-        
-        class Man_Physics {
-            +check_collisions(entity1, entity2)
-            +resolve_wall_collision(entity)
+
+        class ManPhysics {
+            +check_collisions()
             +update_positions(delta_time)
         }
-        
-        class Man_Menu {
+
+        class ManSubnet {
+            +build_level(level_cfg)
+            +spawn_entities()
+        }
+
+        class ManInput {
+            +poll_events(state)
+            +get_buffered_direction()
+        }
+
+        class ManMenu {
             +int selected_index
-            +handle_input(key)
             +navigate_up()
             +navigate_down()
             +select_option()
         }
-        
-        class Man_Config {
-            +dict settings
-            +load_json(filepath)
-            +save_json(filepath)
+
+        class ManConfig {
+            +load_config(filepath)
             -clamp_defaults()
         }
-        
-        class Man_Highscore {
-            +int top_score
-            +list recent_scores
+
+        class ManHighscore {
+            +list records
             +load_scores()
-            +save_new_score(score)
+            +save_score(name, score)
+        }
+
+        class ManIO {
+            +read_json_with_comments(path)
+            +write_json(path, data)
         }
     }
-    style Man_App fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#000000
-    style Man_Physics fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#000000
-    style Man_Menu fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#000000
-    style Man_Config fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#000000
-    style Man_Highscore fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#000000
+    style ManApp fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#000000
+    style ManPhysics fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#000000
+    style ManSubnet fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#000000
+    style ManInput fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#000000
+    style ManMenu fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#000000
+    style ManConfig fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#000000
+    style ManHighscore fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#000000
+    style ManIO fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#000000
 
     namespace GFX {
-        class gfx_Screen {
+        class GfxScreen {
             +int width
             +int height
             +clear()
             +render()
         }
-        
-        class gfx_Player {
-            +draw(x, y, direction)
-            +play_animation(state)
+
+        class GfxSubnet {
+            +draw_walls(grid)
         }
-        
-        class gfx_Ghost {
-            +draw(x, y, color, is_edible)
+
+        class GfxSpider {
+            +draw(spider)
         }
-        
-        class gfx_Consumable {
-            +draw_dot(x, y)
-            +draw_power_pellet(x, y)
+
+        class GfxIceAgent {
+            +draw(agent)
         }
-        
-        class gfx_Hud {
-            +draw_score(score)
-            +draw_lives(lives)
-            +show_game_over()
+
+        class GfxDataNode {
+            +draw(node)
         }
-        
-        class gfx_Menu {
-            +draw_title()
-            +draw_buttons(options, selected)
+
+        class GfxHud {
+            +draw(score, lives, level, time)
         }
-        
-        class Sprites {
-            +dict texture_atlas
-            +load_spritesheet(path)
-            +get_sprite(id)
+
+        class GfxMenu {
+            +draw(options, selected)
         }
-        
-        class Sounds {
-            +float volume
-            +play_waka()
-            +play_eat_ghost()
-            +play_death()
+
+        class GfxSprites {
+            +dict assets
+            +load(path)
+            +get(sprite_id)
         }
     }
-    style gfx_Screen fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000000
-    style gfx_Player fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000000
-    style gfx_Ghost fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000000
-    style gfx_Consumable fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000000
-    style gfx_Hud fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000000
-    style gfx_Menu fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000000
-    style Sprites fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000000
-    style Sounds fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000000
+    style GfxScreen fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000000
+    style GfxSubnet fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000000
+    style GfxSpider fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000000
+    style GfxIceAgent fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000000
+    style GfxDataNode fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000000
+    style GfxHud fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000000
+    style GfxMenu fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000000
+    style GfxSprites fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000000
 
     namespace Utils {
-        class Maze_Adapter {
-            +int[][] grid
-            +load_level(level_id)
-            +is_wall(x, y)
-            +get_tile_type(x, y)
+        class MazeAdapter {
+            +list grid
+            +generate(width, height, seed)
+            +can_move(x, y, direction)
+            +get_safe_center()
         }
-        
-        class Cheats {
-            +bool god_mode
-            +bool infinite_lives
-            +toggle_cheat(cheat_code)
+
+        class Backdoor {
+            +bool invincibility
+            +bool freeze_ice
+            +bool speed_boost
+            +toggle(feature)
         }
-        
+
         class Exits {
-            +list portals
-            +check_teleport(entity)
-            +teleport_entity(entity, destination)
+            +clean_exit(code)
+            +fatal_exit(message)
         }
     }
-    style Maze_Adapter fill:#F3E5F5,stroke:#6A1B9A,stroke-width:2px,color:#000000
-    style Cheats fill:#F3E5F5,stroke:#6A1B9A,stroke-width:2px,color:#000000
+    style MazeAdapter fill:#F3E5F5,stroke:#6A1B9A,stroke-width:2px,color:#000000
+    style Backdoor fill:#F3E5F5,stroke:#6A1B9A,stroke-width:2px,color:#000000
     style Exits fill:#F3E5F5,stroke:#6A1B9A,stroke-width:2px,color:#000000
-    
-    %% --- ВЗАИМОДЕЙСТВИЯ (СВЯЗИ) ---
 
-    %% Главный контроллер управляет менеджерами и экраном
-    Man_App --> Man_Physics
-    Man_App --> Man_Menu
-    Man_App --> Man_Config
-    Man_App --> Man_Highscore
-    Man_App --> gfx_Screen
-    Man_App --> Sounds
+    %% Main application orchestrates managers and screen
+    ManApp --> ManPhysics
+    ManApp --> ManSubnet
+    ManApp --> ManInput
+    ManApp --> ManMenu
+    ManApp --> ManConfig
+    ManApp --> ManHighscore
+    ManApp --> GfxScreen
+    ManApp --> Backdoor
+    ManApp ..> Exits : shutdown on error
 
-    %% Физика обновляет сущности и проверяет карту
-    Man_Physics --> Player
-    Man_Physics --> Ghost
-    Man_Physics --> Consumable
-    Man_Physics ..> Maze_Adapter : check walls
-    Man_Physics ..> Exits : check teleports
+    %% Persistence layer
+    ManConfig ..> ManIO : reads config
+    ManConfig --> Config : creates
+    ManHighscore ..> ManIO : reads/writes scores
+    ManHighscore --> BreachRecord : manages
 
-    %% Композиция экрана из отдельных элементов отрисовки
-    gfx_Screen *-- gfx_Player
-    gfx_Screen *-- gfx_Ghost
-    gfx_Screen *-- gfx_Consumable
-    gfx_Screen *-- gfx_Hud
-    gfx_Screen *-- gfx_Menu
+    %% Level generation and physics
+    ManSubnet --> MazeAdapter : wraps A-Maze-ing
+    ManPhysics --> Spider
+    ManPhysics --> IceAgent
+    ManPhysics --> DataNode
+    ManPhysics ..> MazeAdapter : checks bitmask walls
 
-    %% Элементы отрисовки читают состояния сущностей
-    gfx_Player ..> Player : reads state
-    gfx_Ghost ..> Ghost : reads state
-    gfx_Consumable ..> Consumable : reads state
-    gfx_Hud ..> Player : reads score/lives
+    %% Screen composition
+    GfxScreen *-- GfxSubnet
+    GfxScreen *-- GfxSpider
+    GfxScreen *-- GfxIceAgent
+    GfxScreen *-- GfxDataNode
+    GfxScreen *-- GfxHud
+    GfxScreen *-- GfxMenu
 
-    %% Элементы отрисовки используют ресурсы (спрайты)
-    gfx_Player ..> Sprites
-    gfx_Ghost ..> Sprites
-    gfx_Consumable ..> Sprites
-    gfx_Hud ..> Sprites
-    gfx_Menu ..> Sprites
+    %% Renderers read entity states and sprites
+    GfxSubnet ..> MazeAdapter : reads grid
+    GfxSpider ..> Spider : reads state
+    GfxIceAgent ..> IceAgent : reads state
+    GfxDataNode ..> DataNode : reads state
+    GfxHud ..> Spider : reads score/lives
+    GfxSpider ..> GfxSprites
+    GfxIceAgent ..> GfxSprites
+    GfxDataNode ..> GfxSprites
 
-    %% Читы влияют на игрока
-    Cheats ..> Player : modifies
+    %% Backdoor modifies gameplay entities
+    Backdoor ..> Spider : modifies
+    Backdoor ..> IceAgent : freezes
 ```
 
 ## 8. Project Management
-We utilized an agile approach, heavily relying on GitHub's native tools to drive our workflow:
-- **Issue Tracking & Kanban:** We used GitHub Projects to organize our backlog, track bugs, and manage feature implementation phases.
-- **Version Control:** Strict branch management (feature branching, pull requests, and peer reviews) was enforced to maintain code quality and seamless collaboration.
-- **Documentation:** Additional project management evidence—including the timeline, risk analysis, task delegation, and acceptance test plans—can be found in the `/project_management` directory at the root of this repository.
+We followed an agile workflow driven by GitHub's native project tools:
+- **Issue Tracking & Kanban:** GitHub Projects was used to manage the backlog, track bugs, and coordinate implementation milestones.
+- **Version Control:** Feature branching, pull requests, and peer reviews were enforced to keep the codebase clean and consistent.
+- **Documentation:** Full project management evidence—including the timeline, risk analysis, task delegation, and acceptance test plan—is located in the [project_management](./project_management) directory at the root of this repository.
 
 ## 9. Resources
 - **Python Typing Documentation:** https://docs.python.org/3/library/typing.html
@@ -273,8 +319,8 @@ We utilized an agile approach, heavily relying on GitHub's native tools to drive
 - **Mermaid Documentation:** https://mermaid.js.org
 - **Pygame Documentation:** https://www.pygame.org/docs/
 - **AI Usage Disclaimer:** Artificial Intelligence was used during the development of this project strictly for educational support. AI assisted in:
-  - Main structure discussion.
-  - Visual signed discussion.
-  - Refactoring suggestions.
+  - Architecture and module structure discussion.
+  - Visual design and terminology discussion.
+  - Refactoring and documentation suggestions.
 
-  All AI-generated suggestions were hand-reviewed, refactored, and thoroughly analysed by the team before integration.
+  All AI-generated suggestions were manually reviewed, refactored, and thoroughly analyzed by the team before integration.
