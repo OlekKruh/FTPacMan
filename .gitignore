@@ -15,5 +15,6 @@ env/
 .idea/
 bin/
 
-# Files
+# Files & dirs
 Pacman.pdf
+/logs
